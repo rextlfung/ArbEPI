@@ -45,7 +45,22 @@ end
 % Readout trapezoid sized for ramp-sampling and to contain the blip area
 systmp = sys;
 systmp.maxGrad = deltak(1)/dwell; % enforce Nyquist sampling on flat top
-gro = trap4ge(mr.makeTrapezoid('x', systmp, 'area', Nx*deltak(1) + maxBlipArea), CRT, sys);
+roArea = Nx*deltak(1) + maxBlipArea;
+try
+    groTrap = mr.makeTrapezoid('x', systmp, 'area', roArea);
+catch ME
+    % With dwell == gradRasterTime the area is an exact integer multiple of
+    % maxGrad*gradRasterTime for many step sizes, so the shortest trapezoid sits
+    % exactly at the Nyquist limit. Floating-point rounding can then put its
+    % amplitude one ulp above maxGrad, which makeTrapezoid rejects. Retry with a
+    % round-off tolerance (same timing, amplitude equal to the limit to ~1e-12).
+    if ~strcmp(ME.identifier, 'makeTrapezoid:invalidDuration')
+        rethrow(ME);
+    end
+    systmp.maxGrad = systmp.maxGrad*(1 + 1e-12);
+    groTrap = mr.makeTrapezoid('x', systmp, 'area', roArea);
+end
+gro = trap4ge(groTrap, CRT, sys);
 
 % Circularly shift gro so blips are contained within each Pulseq block:
 % the waveform is split and reassembled as [second half, -first half].
