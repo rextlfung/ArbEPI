@@ -9,7 +9,10 @@ function export_ball_masks(outfile, Nframes)
 %   omegas_gocart   : GOCART, params.m's gocart* options.
 if nargin < 2, nf_req = 75; else, nf_req = Nframes; end
 repo = fileparts(fileparts(mfilename('fullpath')));
-addpath(repo); addpath(fullfile(repo, 'lib')); params;   % params.m defines Ny, Nz, R, Nframes, ...: set ours after
+addpath(repo); addpath(fullfile(repo, 'lib')); cfg = params();
+pdCalib = cfg.pdCalib; pdCropCorner = cfg.pdCropCorner; pdDecay = cfg.pdDecay;
+circusVariant = cfg.circusVariant; circusB = cfg.circusB; circusCalib = cfg.circusCalib; circusCropCorner = cfg.circusCropCorner;
+gocartP = cfg.gocartP; gocartCentral = cfg.gocartCentral; gocartW = cfg.gocartW; gocartSeed = cfg.gocartSeed;
 Ny = 90; Nz = 60; R = 6; Nper = Ny*Nz/R; Nframes = nf_req;
 omegas_radialpd = false(Ny, Nz, Nframes); omegas_circus = omegas_radialpd;
 for f = 1:Nframes

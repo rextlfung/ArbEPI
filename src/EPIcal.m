@@ -1,4 +1,4 @@
-function EPIcal()
+function EPIcal(cfg)
 %% EPIcal  Calibration sequence for EPI ghost correction and receiver gain tuning.
 %
 % Structurally mirrors ArbEPI but with no ky/kz blips, producing unencoded
@@ -14,14 +14,22 @@ function EPIcal()
 %          kxoe<Nx>.mat (odd/even echo k-space trajectories for ghost correction)
 
 %% Parameters
-repoRoot = fileparts(fileparts(mfilename('fullpath')));
-addpath(repoRoot);
-addpath(fullfile(repoRoot, 'lib'));
-params;
+% All settings come from the cfg struct (see params.m).
+fa = cfg.fa; rfDur = cfg.rfDur; rfTB = cfg.rfTB; fov = cfg.fov; sys = cfg.sys;
+CRT = cfg.CRT; fatsat = cfg.fatsat; fatOffresFreq = cfg.fatOffresFreq;
+Nx = cfg.Nx; Ny = cfg.Ny; Nz = cfg.Nz; dwell = cfg.dwell;
+NcyclesSpoil = cfg.NcyclesSpoil; TE = cfg.TE; rf_phase_0 = cfg.rf_phase_0;
+outputDir = cfg.outputDir; psd_rf_wait = cfg.psd_rf_wait;
+psd_grd_wait = cfg.psd_grd_wait; b1_max = cfg.b1_max; g_max = cfg.g_max;
+slew_max = cfg.slew_max; PNSwt = cfg.PNSwt; pislquant = cfg.pislquant;
 seqname = 'EPIcal';
 
 %% Load EPI schedule to match readout gradient design
 load(fullfile(outputDir, 'samp_locs.mat'), 'schedules');
+% ETL/Nshots as actually used by ArbEPI (it may adjust ETL to fit the mask)
+cfg = apply_shots(cfg, size(schedules, 3), size(schedules, 2));
+ETL = cfg.ETL; Nshots = cfg.Nshots; TR = cfg.TR; fa = cfg.fa;
+Ndummyshots = cfg.Ndummyshots;
 
 %% Excitation pulse (identical to ArbEPI)
 [rf, gzSS, gzSSR] = make_excitation_pulse(fa, rfDur, rfTB, fov, sys, CRT);

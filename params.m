@@ -1,7 +1,21 @@
+function cfg = params()
+%% params  Central configuration for ArbEPI. Returns every setting as a struct.
+%
+% Usage:
+%   cfg = params();                 % defaults
+%   cfg = params(); cfg.R = 4;      % tweak a field (then re-derive: see main.m)
+%   main(cfg)                       % generate all sequences
+%
+% Make a copy of this file per experiment (e.g. params_subject01.m), edit it,
+% and pass its output to main:   main(params_subject01())
+%
+% Derived quantities (fov, Nshots, TR, ...) are computed below, so edit the
+% base values in this file rather than overriding derived fields afterwards.
+%
+% Dependencies (see setup.m, which checks for them / can clone them):
+%   Pulseq, TOPPE, pge2 + seq2ceq (HarmonizedMRI/PulCeq), trap4ge (PulCeq)
+
 %% Define MRI system hardware limits
-% Dependencies:
-% https://github.com/pulseq/pulseq.git
-% https://github.com/toppeMRI/toppe.git
 
 % Extra margin added to Pulseq rfRingdownTime to prevent RF-gradient overlap.
 % Larger than psd_rf_wait below to be conservative across GE scanner variants.
@@ -135,3 +149,10 @@ gocartP       = 0.5;   % PE sampling probability outside the central region (1 =
 gocartCentral = 0.15;  % central P = 1 region, fraction of the PEs per frame
 gocartW       = 0.7;   % repeat window, fraction of the PEs per frame
 gocartSeed    = 0;     % RandStream seed (0 = start at angle 0)
+
+%% Collect every variable defined above into the output struct
+names = who;
+for i = 1:numel(names)
+    cfg.(names{i}) = eval(names{i});
+end
+end

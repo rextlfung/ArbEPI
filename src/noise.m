@@ -1,4 +1,4 @@
-function noise()
+function noise(cfg)
 %% noise  Noise prescan for receiver noise covariance estimation.
 %
 % Acquires ADC data without RF or gradients to measure the noise
@@ -10,15 +10,19 @@ function noise()
 %          noise.pge  (GE TOPPE format)
 
 %% Parameters
-repoRoot = fileparts(fileparts(mfilename('fullpath')));
-addpath(repoRoot);
-addpath(fullfile(repoRoot, 'lib'));
-params;
+% All settings come from the cfg struct (see params.m).
+fa = cfg.fa; rfDur = cfg.rfDur; rfTB = cfg.rfTB; fov = cfg.fov; sys = cfg.sys;
+CRT = cfg.CRT; Nx = cfg.Nx; dwell = cfg.dwell; Ncoils = cfg.Ncoils;
+outputDir = cfg.outputDir; psd_rf_wait = cfg.psd_rf_wait;
+psd_grd_wait = cfg.psd_grd_wait; b1_max = cfg.b1_max; g_max = cfg.g_max;
+slew_max = cfg.slew_max; PNSwt = cfg.PNSwt; pislquant = cfg.pislquant;
 
 seqname = 'noise';
 
 %% Rebuild readout gradient objects matching the EPI sequence
 load(fullfile(outputDir, 'samp_locs.mat'), 'schedules');
+cfg = apply_shots(cfg, size(schedules, 3), size(schedules, 2)); % ArbEPI may adjust ETL
+fa = cfg.fa;
 max_ky_step = max(abs(diff(schedules(:,:,:,1), 1, 3)), [], 'all');
 max_kz_step = max(abs(diff(schedules(:,:,:,2), 1, 3)), [], 'all');
 rg = make_readout_grads(max_ky_step, max_kz_step, Nx, fov, dwell, sys, CRT);

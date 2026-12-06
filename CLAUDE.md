@@ -8,16 +8,18 @@ All sequence generation runs in MATLAB. The normal workflow:
 
 ```matlab
 % From the ArbEPI/ directory in MATLAB:
+setup         % once: paths + dependency check (setup(true) clones missing deps)
 main          % generates all 4 sequences at once
 ```
 
 Or step by step:
 ```matlab
-omegas = gen_sampling_masks(R);   % Ny × Nz × Nframes logical mask
-ArbEPI(omegas);                   % writes output/ArbEPI.seq/.pge, output/samp_locs.mat
-EPIcal();                         % writes output/EPIcal.seq/.pge, output/kxoe<Nx>.mat
-GRE();                            % writes output/GRE.seq/.pge
-noise();                          % writes output/noise.seq/.pge
+cfg = params();
+omegas = gen_sampling_masks(cfg);  % Ny × Nz × Nframes logical mask
+ArbEPI(cfg, omegas);               % writes output/ArbEPI.seq/.pge, output/samp_locs.mat
+EPIcal(cfg);                       % writes output/EPIcal.seq/.pge, output/kxoe<Nx>.mat
+GRE(cfg);                          % writes output/GRE.seq/.pge
+noise(cfg);                        % writes output/noise.seq/.pge
 ```
 
 `EPIcal` and `noise` must run after `ArbEPI` — they load `output/samp_locs.mat`.
@@ -60,18 +62,9 @@ params.m  ──►  gen_sampling_masks(R)  ──►  omegas (Ny×Nz×Nframes l
 
 ### Configuration
 
-`params.m` is a script (not a function) that sets all parameters in the caller's workspace. `main.m` and `params.m` live at the repo root; `ArbEPI.m`, `EPIcal.m`, `GRE.m`, `noise.m`, and `gen_sampling_masks.m` live in `src/`. Each of the five `src/` functions calls `params.m` as:
+`params.m` is a **function** `cfg = params()` returning a struct of every setting (it gathers its own local variables with `who` at the end). `main(cfg)` calls `setup()` (paths + dependency check) and passes `cfg` explicitly: `gen_sampling_masks(cfg)`, `ArbEPI(cfg, omegas)`, `EPIcal(cfg)`, `GRE(cfg)`, `noise(cfg)`. Each of those unpacks the fields it needs into locals at the top (`Nx = cfg.Nx; ...`) — add a line there when using a new field. Do not call `params;` as a script, and do not use `run('params.m')`.
 
-```matlab
-repoRoot = fileparts(fileparts(mfilename('fullpath')));
-addpath(repoRoot);
-addpath(fullfile(repoRoot, 'lib'));
-params;
-```
-
-(`fileparts` is applied twice because these functions live one directory below the repo root, where `params.m` and `lib/` reside.)
-
-Do **not** use `run('params.m')` inside a function — MATLAB documents that `run()` may not populate the calling function's workspace. Use the direct `params;` call instead.
+`ArbEPI` calls `fit_etl(omegas, cfg.ETL)` so that `ETL*Nshots` equals the mask's per-frame sample count (largest `ETL` ≤ requested that divides it, with a warning), then `apply_shots` re-derives `TR`, `fa` and `Ndummyshots`. `apply_shots` mirrors those lines of `params.m`; keep the two in sync. `EPIcal`/`noise` recover `ETL`/`Nshots` from the size of `schedules` in `samp_locs.mat`.
 
 Avoid naming workspace variables after MATLAB built-in functions. For example, the EPI flip angle is `fa` (not `alpha`, which shadows the built-in `alpha()` transparency function and causes a runtime error).
 

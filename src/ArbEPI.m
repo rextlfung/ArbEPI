@@ -1,17 +1,29 @@
-function ArbEPI(omegas)
+function ArbEPI(cfg, omegas)
 %% ArbEPI  Generate 3D-EPI sequence with an arbitrary 2D sampling mask.
+%   cfg:    config struct from params() (call setup once first)
 %   omegas: Ny x Nz x Nframes logical sampling mask
-%           Generate with: omegas = gen_sampling_masks(R);
+%           Generate with: omegas = gen_sampling_masks(cfg);
 %
 % Outputs: ArbEPI.seq  (Pulseq format)
 %          ArbEPI.pge  (GE TOPPE format)
 %          samp_locs.mat (schedules and partition map for reconstruction)
 
 %% Parameters
-repoRoot = fileparts(fileparts(mfilename('fullpath')));
-addpath(repoRoot);
-addpath(fullfile(repoRoot, 'lib'));
-params;
+% All settings come from the cfg struct (see params.m).
+% Make ETL * Nshots match the mask's sample count (see fit_etl) and re-derive
+% TR, flip angle, etc. from the resulting number of shots.
+[ETLfit, NshotsFit] = fit_etl(omegas, cfg.ETL);
+cfg = apply_shots(cfg, ETLfit, NshotsFit);
+ETL = cfg.ETL; Nshots = cfg.Nshots; TR = cfg.TR; fa = cfg.fa;
+Nframes = size(omegas, 3);
+fa = cfg.fa; rfDur = cfg.rfDur; rfTB = cfg.rfTB; fov = cfg.fov; sys = cfg.sys;
+CRT = cfg.CRT; fatsat = cfg.fatsat; fatOffresFreq = cfg.fatOffresFreq;
+Nx = cfg.Nx; Ny = cfg.Ny; Nz = cfg.Nz; dwell = cfg.dwell;
+NcyclesSpoil = cfg.NcyclesSpoil; TE = cfg.TE; rf_phase_0 = cfg.rf_phase_0;
+outputDir = cfg.outputDir; psd_rf_wait = cfg.psd_rf_wait;
+psd_grd_wait = cfg.psd_grd_wait; b1_max = cfg.b1_max; g_max = cfg.g_max;
+slew_max = cfg.slew_max; PNSwt = cfg.PNSwt; pislquant = cfg.pislquant;
+R = cfg.R;
 seqname = 'ArbEPI';
 
 %% Excitation pulse
