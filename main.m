@@ -1,28 +1,27 @@
-%% main.m  Generate all 4 sequences for an ArbEPI scan session.
+function main(cfg)
+%% main  Generate all 4 sequences (ArbEPI, EPIcal, GRE, noise) for a scan session.
 %
-% Edit params.m to configure the experiment, then run this script.
-% Sequences are written to the output/ directory.
+%   main            % use the defaults in params.m
+%   main(cfg)       % use a config struct, e.g. main(params_subject01())
 %
-% Order matters: ArbEPI must run first because EPIcal and noise load
-% samp_locs.mat that it produces.
+% Sequences are written to cfg.outputDir. Order matters: ArbEPI must run
+% first because EPIcal and noise load the samp_locs.mat that it produces.
 
-clear; close all;
-projRoot = fileparts(mfilename('fullpath'));
-addpath(projRoot);
-addpath(fullfile(projRoot, 'lib'));
-addpath(fullfile(projRoot, 'src'));
-params;
+setup();                       % path + dependency check
+if nargin < 1, cfg = params(); end
+if ~isfolder(cfg.outputDir), mkdir(cfg.outputDir); end
 
 %% 1. Generate sampling masks and main EPI sequence
-omegas = gen_sampling_masks(R);
+omegas = gen_sampling_masks(cfg);
 plot_kt_mask(omegas);
-ArbEPI(omegas);
+ArbEPI(cfg, omegas);
 
 %% 2. Calibration sequence (ghost correction + receiver gain)
-EPIcal();
+EPIcal(cfg);
 
 %% 3. Gradient echo reference (sensitivity maps)
-GRE();
+GRE(cfg);
 
 %% 4. Noise prescan (noise covariance)
-noise();
+noise(cfg);
+end

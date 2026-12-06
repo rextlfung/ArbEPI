@@ -1,4 +1,4 @@
-function GRE()
+function GRE(cfg)
 %% GRE  T1-weighted gradient echo sequence for sensitivity map estimation.
 %
 % Acquires a slightly larger FOV than EPI, then crop during reconstruction.
@@ -6,10 +6,16 @@ function GRE()
 %          GRE.pge  (GE TOPPE format)
 
 %% Parameters
-repoRoot = fileparts(fileparts(mfilename('fullpath')));
-addpath(repoRoot);
-addpath(fullfile(repoRoot, 'lib'));
-params;
+% All settings come from the cfg struct (see params.m).
+sys = cfg.sys; fa = cfg.fa; fov = cfg.fov; fatOffresFreq = cfg.fatOffresFreq;
+rfDur = cfg.rfDur; rfTB = cfg.rfTB; CRT = cfg.CRT; fov_gre = cfg.fov_gre;
+Nx_gre = cfg.Nx_gre; Ny_gre = cfg.Ny_gre; Nz_gre = cfg.Nz_gre;
+dwell = cfg.dwell; Tpre = cfg.Tpre; nCyclesSpoil = cfg.nCyclesSpoil;
+TE_gre = cfg.TE_gre; TR_gre = cfg.TR_gre; rf_phase_0 = cfg.rf_phase_0;
+NdummyZloops = cfg.NdummyZloops; outputDir = cfg.outputDir;
+psd_rf_wait = cfg.psd_rf_wait; psd_grd_wait = cfg.psd_grd_wait;
+b1_max = cfg.b1_max; g_max = cfg.g_max; slew_max = cfg.slew_max;
+PNSwt = cfg.PNSwt; pislquant = cfg.pislquant;
 
 seqname = 'GRE';
 seq = mr.Sequence(sys);

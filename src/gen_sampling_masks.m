@@ -1,17 +1,22 @@
-function omegas = gen_sampling_masks(R)
+function omegas = gen_sampling_masks(cfg)
 %% gen_sampling_masks  Generate spatiotemporally incoherent 2D sampling masks.
-%   R:      target acceleration factor
+%   cfg:    config struct from params() (uses R, Ny, Nz, Nframes, samplingMethod, ...)
 %   omegas: Ny x Nz x Nframes logical sampling mask
 %
 % The sampling method is controlled by samplingMethod in params.m.
 % Typical usage:
-%   omegas  = gen_sampling_masks(R);
-%   ArbEPI(omegas);
+%   cfg = params();
+%   omegas  = gen_sampling_masks(cfg);
+%   ArbEPI(cfg, omegas);
 
-repoRoot = fileparts(fileparts(mfilename('fullpath')));
-addpath(repoRoot);
-addpath(fullfile(repoRoot, 'lib'));
-params;
+R = cfg.R; Ny = cfg.Ny; Nz = cfg.Nz; Nframes = cfg.Nframes;
+samplingMethod = cfg.samplingMethod; pdCalib = cfg.pdCalib;
+pdCropCorner = cfg.pdCropCorner; pdDecay = cfg.pdDecay;
+randGaussianSigma = cfg.randGaussianSigma; circusVariant = cfg.circusVariant;
+circusB = cfg.circusB; circusCalib = cfg.circusCalib;
+circusCropCorner = cfg.circusCropCorner; gocartP = cfg.gocartP;
+gocartCentral = cfg.gocartCentral; gocartW = cfg.gocartW;
+gocartSeed = cfg.gocartSeed;
 
 if isempty(randGaussianSigma)
     randGaussianSigma = [Ny, Nz] ./ 6;

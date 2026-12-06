@@ -5,26 +5,33 @@ ArbEPI is a framework that accepts arbitrary 2D sampling masks in the phase-enco
 
 ## Requirements
 - MATLAB with **Signal Processing Toolbox** and **Curve Fitting Toolbox** (used by Pulseq/TOPPE RF pulse design and k-space trajectory calculation).
-- [Pulseq](https://github.com/pulseq/pulseq) and [toppe](https://github.com/toppeMRI/toppe) MATLAB toolboxes on your path (see `params.m`).
+- Dependencies: [Pulseq](https://github.com/pulseq/pulseq), [toppe](https://github.com/toppeMRI/toppe), and [PulCeq](https://github.com/HarmonizedMRI/PulCeq) (provides `trap4ge`, `seq2ceq` and `pge2.*`; archived upstream). Run `setup` to add ArbEPI to the path and check them, or `setup(true)` to clone any that are missing into `deps/` (needs `git`).
+- Tested versions (fill in the release/commit you tested with): Pulseq `TBD`, toppe `TBD`, PulCeq `TBD`.
+- Licensed under the MIT License (see `LICENSE`).
 
 ## Background
 According to compressed sensing, randomly sampling k-space results in incoherent interference in some sparse transform domain e.g. wavelets. This effectively turns the dealiasing problem into a denoising problem, thus allowing the image the be reconstructed from sub-Nyquist sampled k-space. The same principles can be extended to dynamic MRI, where the desired image, when reshaped into a (space x time) matrix, is low-rank in applications like fMRI. By definition, a low-rank matrix is sparse in the singular value domain, thus we want aliasing artifacts that are dense in the singular value domain i.e. high-rank or noise-like when reshaped into a (space x time) matrix. This can be achieved by randomly sampling k-t-space, but there are two obstacles: 1. It is unclear what is the best random sampling strategy. 2. It is technically nontrivial to program the MRI scanner randomly sample k-space. To address these challenges, we present ArbEPI, a framework that accepts arbitrary 2D sampling masks in the phase-encoding-partition (ky-kz) plane and creates fast vendor-agnostic 3D-EPI sequences using the open-source Pulseq library. Examples include: CAIPI, temporally-interleaved CAIPI (TI-CAIPI), Poisson-disc, and Gaussian-weighted random sampling. Tested on GE scanners.
 
 ## Getting started
-1. Set experimental parameters in `params.m`. The sampling method (`samplingMethod`) and GE hardware constants are also configured here. Make a copy of this file for each experiment to preserve parameters for reconstruction.
-2. Run `main.m` to generate all four sequences at once:
+1. Run `setup` once from the repo root (adds paths, checks dependencies).
+2. Set experimental parameters in `params.m`, a function that returns a config struct `cfg`. The sampling method (`samplingMethod`) and GE hardware constants are also configured here. Make a copy of this file for each experiment (e.g. `params_subject01.m`, renaming the function) to preserve parameters for reconstruction.
+3. Generate all four sequences at once:
     ```matlab
-    main
+    main                       % uses params()
+    main(params_subject01())   % or your own config
     ```
-    Or run individual sequences manually in order:
+    Or run individual sequences manually in order, passing the same `cfg`:
     ```matlab
-    omegas = gen_sampling_masks(R);   % Ny x Nz x Nframes logical mask
-    ArbEPI(omegas);  % writes ArbEPI.seq/.pge and samp_locs.mat
-    EPIcal();        % writes EPIcal.seq/.pge and kxoe<Nx>.mat
-    GRE();           % writes GRE.seq/.pge (optional)
-    noise();         % writes noise.seq/.pge (optional)
+    cfg = params();
+    omegas = gen_sampling_masks(cfg);  % Ny x Nz x Nframes logical mask
+    ArbEPI(cfg, omegas);  % writes ArbEPI.seq/.pge and samp_locs.mat
+    EPIcal(cfg);          % writes EPIcal.seq/.pge and kxoe<Nx>.mat
+    GRE(cfg);             % writes GRE.seq/.pge (optional)
+    noise(cfg);           % writes noise.seq/.pge (optional)
     ```
-    All outputs go to `output/`. `EPIcal` and `noise` must run after `ArbEPI` as they load `samp_locs.mat`. Calling these functions individually requires the repo root to be on the MATLAB path (running `main` once does this automatically).
+    All outputs go to `cfg.outputDir` (`output/` by default). `EPIcal` and `noise` must run after `ArbEPI` as they load `samp_locs.mat`.
+
+    If the mask's samples per frame are not a multiple of the requested `ETL`, `ArbEPI` uses the largest `ETL` that divides it (with a warning) and re-derives `Nshots`, `TR` and the flip angle; `EPIcal` and `noise` pick up the adjusted values from `samp_locs.mat`.
 
 ## On the scanner (GE)
 1. Set up `.pge` files by following: https://github.com/jfnielsen/TOPPEpsdSourceCode/tree/UserGuide/v7#running-a-sequence-on-the-scanner (private repo).
@@ -40,8 +47,10 @@ According to compressed sensing, randomly sampling k-space results in incoherent
 
 | File | Purpose |
 |------|---------|
-| `params.m` | Central configuration: scan geometry, timing, GE hardware constants, sampling method, output directory. Make a copy per experiment. |
-| `main.m` | Run all four sequences in order from a single entry point |
+| `params.m` | Central configuration function returning a `cfg` struct: scan geometry, timing, GE hardware constants, sampling method, output directory. Make a copy per experiment. |
+| `main.m` | Run all four sequences in order from a single entry point: `main` or `main(cfg)` |
+| `setup.m` | Add ArbEPI to the path, check (or with `setup(true)`, clone) dependencies |
+| `LICENSE` | MIT |
 
 **`src/` — sequence generation (normally invoked via `main.m`; can also be called individually, see Getting started)**
 
