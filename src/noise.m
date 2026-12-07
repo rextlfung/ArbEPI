@@ -54,6 +54,10 @@ end
 
 % Dummy RF pulse at end so the scanner recognises a second block type
 seq.addBlock(rf, mr.makeLabel('SET', 'TRID', 2));
+% pge2.check (PulCeq) skips a final single-block segment (its loop is `n < nMax`),
+% so the RF peak would go unchecked and pge2.writeceq's b1 assertion would fail.
+% A trailing delay keeps the RF block out of the last row; same TRID, same segment.
+seq.addBlock(mr.makeDelay(CRT));
 
 %% Check sequence timing
 fprintf('Validating sequence...\n');

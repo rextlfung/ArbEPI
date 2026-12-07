@@ -3,8 +3,10 @@ function cfg = params()
 %
 % Usage:
 %   cfg = params();                 % defaults
-%   cfg = params(); cfg.R = 4;      % tweak a field (then re-derive: see main.m)
 %   main(cfg)                       % generate all sequences
+%
+% Do not override fields on the returned struct (cfg.R = 4 would leave fov,
+% Nshots, TR, fa, ... stale). Edit a copy of this file instead (below).
 %
 % Make a copy of this file per experiment (e.g. params_subject01.m), edit it,
 % and pass its output to main:   main(params_subject01())

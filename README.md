@@ -6,7 +6,7 @@ ArbEPI is a framework that accepts arbitrary 2D sampling masks in the phase-enco
 ## Requirements
 - MATLAB with **Signal Processing Toolbox** and **Curve Fitting Toolbox** (used by Pulseq/TOPPE RF pulse design and k-space trajectory calculation).
 - Dependencies: [Pulseq](https://github.com/pulseq/pulseq), [toppe](https://github.com/toppeMRI/toppe), and [PulCeq](https://github.com/HarmonizedMRI/PulCeq) (provides `trap4ge`, `seq2ceq` and `pge2.*`; archived upstream). Run `setup` to add ArbEPI to the path and check them, or `setup(true)` to clone any that are missing into `deps/` (needs `git`).
-- Tested versions (fill in the release/commit you tested with): Pulseq `TBD`, toppe `TBD`, PulCeq `TBD`.
+- Tested versions: MATLAB R2026a; Pulseq `v1.5.1-291-g11e459d`, toppe `v1.9.1-4-gf3ae4f3`, PulCeq `v2.5.2.4-26-g434f871` (commit hashes; the PulCeq repository is archived upstream).
 - Licensed under the MIT License (see `LICENSE`).
 
 ## Background
